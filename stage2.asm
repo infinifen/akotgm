@@ -29,28 +29,27 @@ test_stage2:
     mov word [es:0x70], frame_irq
     mov word [es:0x72], 0x1000
     sti
+.wait_till_modeset:
+    cmp word [GLOBAL_TICKS], 300
+    jb .wait_till_modeset
+
+.set_mode_13h:
+    mov ah, 0
+    mov al, 13h
+    int 10h
+    mov ax, 0xa000
+    mov es, ax
+    mov cx, 1024
+    xor di, di
+    mov al, 0x30
+    rep stosb
 
     jmp $
 
 frame_irq:
-    push ax
-    push bx
-    push es
-    mov ax, 0xb800
-    mov es, ax
     ;; add to global ticks dword
-    mov bx, word [cs:GLOBAL_TICKS]
-    add bx, 1
-    mov word [cs:GLOBAL_TICKS], bx
+    add word [cs:GLOBAL_TICKS], 1
     adc word [cs:GLOBAL_TICKS + 2], 0
-
-    shl bx, 1
-    mov byte [es:bx], '*'
-    mov byte [es:bx + 1], 7
-.end:
-    pop es
-    pop bx
-    pop ax
     iret
 
 
