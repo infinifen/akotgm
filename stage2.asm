@@ -26,10 +26,6 @@ test_stage2:
     xor ax, ax
     mov es, ax
     cli
-    ; mov ax, word [es:32]
-    ; mov [cs:original_irq0], ax
-    ; mov ax, word [es:34]
-    ; mov [cs:original_irq0 + 2], ax
     mov word [es:0x70], frame_irq
     mov word [es:0x72], 0x1000
     sti
@@ -56,7 +52,6 @@ frame_irq:
     pop bx
     pop ax
     iret
-    ;jmp far [original_irq0]
 
 
 test_str db 'akoTGM loaded.'
