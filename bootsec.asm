@@ -6,28 +6,6 @@ boot_enforcecsip:
 realstart:
     mov ax, 0
     mov ds, ax
-    mov ax, 0xb800
-    mov es, ax
-    mov byte [es:0x0], 'a'
-    mov byte [es:0x1], 0b00001111
-    mov byte [es:0x2], 'z'
-    mov byte [es:0x3], 0b00001111
-    mov byte [es:0x4], 'q'
-    mov byte [es:0x5], 0b00001111
-;;     mov ah, 0
-;;     mov al, 13h
-;;     int 10h
-
-;;     mov ax, 0xa000
-;;     mov es, ax
-;;     mov cx, 15
-;; .colorswap:
-;;     mov bx, 64000
-;; .blit:
-;;     mov byte [es:bx], cl
-;;     dec bx
-;;     jnz .blit
-;;     loop .colorswap
 
 .load:
     ;; load rest of game at 0x1000:0, then jump to it
