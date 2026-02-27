@@ -100,8 +100,6 @@ puts:
     pop es
     ret
 
-GLOBAL_TICKS dd 0
-
 ;;; Board minos are 6x6 in size.
 ;;; Only minos that have the GlobalGameState.update set for their index are actually updated, as an optimization of sorts.
 DrawBoard:
