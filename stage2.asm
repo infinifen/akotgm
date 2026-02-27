@@ -1,5 +1,6 @@
 org 0x0000
 bits 16
+cpu 286
 
 test_stage2:
     ;; set up stack
