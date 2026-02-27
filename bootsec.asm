@@ -20,9 +20,9 @@ realstart:
     mov dh, 0                   ; head
     mov cl, 2                   ; sector after boot sector
     int 13h
+    jc .loaderror
     mov ax, 3                   ; reset to basic text mode
     int 10h
-    jc .loaderror
     jmp 0x1000:0x0
 
 
