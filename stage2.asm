@@ -37,14 +37,33 @@ test_stage2:
     mov ah, 0
     mov al, 13h
     int 10h
-    mov ax, 0xa000
-    mov es, ax
-    mov cx, 1024
-    xor di, di
-    mov al, 0x30
-    rep stosb
 
-    jmp $
+    mov byte [GlobalGameState.board + 0], 1
+    mov byte [GlobalGameState.board + 1], 1
+    mov byte [GlobalGameState.board + 2], 1
+    mov byte [GlobalGameState.board + 3], 1
+    mov byte [GlobalGameState.board + 0x19], 1
+    mov byte [GlobalGameState.board + 0x10], 1
+    mov byte [GlobalGameState.board + 0x12], 1
+    mov byte [GlobalGameState.board + 0x14], 1
+    mov byte [GlobalGameState.board + 0x16], 1
+    mov byte [GlobalGameState.board + 0x36], 1
+    mov byte [GlobalGameState.board + 0x66], 1
+    mov byte [GlobalGameState.board + 0xF6], 1
+    mov byte [GlobalGameState.board + 0x146], 1
+
+.test_boarddraw:
+    call DrawBoard
+    mov ax, 0xa000
+    mov es,ax
+    mov al, byte [GlobalGameState.board]
+    shl al, 5
+    mov di, 320
+    mov cx, 100
+    rep stosb
+    xor byte [GlobalGameState.board + 0x0], 0x01
+
+    jmp .test_boarddraw
 
 frame_irq:
     ;; add to global ticks dword
@@ -80,3 +99,103 @@ puts:
     ret
 
 GLOBAL_TICKS dd 0
+
+;;; Board minos are 6x6 in size.
+;;; Only minos that have the GlobalGameState.update set for their index are actually updated, as an optimization of sorts.
+DrawBoard:
+.setup:
+    push bp
+    mov bp, sp
+    sub sp, 8
+    push es
+    push bx
+    push si
+    push di
+    xor bx, bx
+    mov ax, 0xa000
+    mov es, ax
+    mov word [bp - 8], 0
+.blockdrawloop:
+    mov bx, word [bp - 8]
+    cmp [GlobalGameState.update + bx], 0
+    je .nextblock
+    ;; block is to be updated now
+    mov al, byte [GlobalGameState.board + bx]
+    mov word [bp-4], bx
+    mov word [bp-2], bx
+    and word [bp-2], 0xf
+    shr word [bp-4], 4
+
+    ;; bp - 4 = y coord, bp - 2 = x coord
+    call BlockKindToVGAColor
+    mov word [bp-6], ax         ; save color
+    ;; calculate base address in vga memory
+    ;; vga_addr = LAYOUT_GAMEBOARD_OFFSET_X + MINO_SIZE * x + SCREEN_WIDTH * (LAYOUT_GAMEBOARD_OFFSET_Y + MINO_SIZE * y)
+    mov ax, word [bp - 4]
+    mov dx, ax
+    ;; this is specific to MINO_SIZE = 6.
+    shl ax, 2
+    shl dx, 1
+    add ax, dx
+    add ax, LAYOUT_GAMEBOARD_OFFSET_Y
+    mov bx, SCREEN_WIDTH
+    mul bx
+    mov dx, word [bp - 2]
+    mov di, dx
+    shl di, 2
+    shl dx, 1
+    add di, dx
+    add ax, LAYOUT_GAMEBOARD_OFFSET_X
+    add di, ax
+
+    mov ax, word [bp - 6]
+    mov dx, 0
+.fill_loop:
+    cmp dx, MINO_SIZE
+    je .nextblock
+    mov cx, MINO_SIZE
+    rep stosb
+    inc dx
+    add di, SCREEN_WIDTH - MINO_SIZE
+    jmp .fill_loop
+
+.nextblock:
+    mov ax, word [bp - 8]
+    inc ax
+    ;; *cooould* use bcd instructions here?
+    ;; i won't, unless need to optimize
+    mov bx, ax
+    and bx, 0xf
+    cmp bx, BOARD_WIDTH
+    jb .lower_half_is_fine
+    add ax, BOARD_WIDTH_INTERNAL
+    and ax, 0xfff0
+
+.lower_half_is_fine:
+    cmp ax, BOARD_HEIGHT*BOARD_WIDTH_INTERNAL
+    mov word [bp - 8], ax
+    jb .blockdrawloop
+
+.end:
+    pop di
+    pop si
+    pop bx
+    pop es
+    add sp, 8
+    pop bp
+    ret
+
+;;; todo make this
+;;; param: al, return: ax
+BlockKindToVGAColor:
+    or al, al
+    jz .zero
+    mov ax, 0x30
+    ret
+.zero:
+    mov ax, 0
+    ret
+
+
+
+%include 'globals.asm'
