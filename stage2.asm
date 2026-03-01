@@ -132,32 +132,15 @@ DrawBoard:
     ;; calculate base address in vga memory
     ;; vga_addr = LAYOUT_GAMEBOARD_OFFSET_X + MINO_SIZE * x + SCREEN_WIDTH * (LAYOUT_GAMEBOARD_OFFSET_Y + MINO_SIZE * y)
     mov ax, word [bp - 4]
-    mov dx, ax
-    ;; this is specific to MINO_SIZE = 6.
-    shl ax, 2
-    shl dx, 1
-    add ax, dx
-    add ax, LAYOUT_GAMEBOARD_OFFSET_Y
-    mov bx, SCREEN_WIDTH
-    mul bx
-    mov dx, word [bp - 2]
-    mov di, dx
-    shl di, 2
-    shl dx, 1
-    add di, dx
-    add ax, LAYOUT_GAMEBOARD_OFFSET_X
-    add di, ax
+    mov bx, word [bp - 2]
+    push bx
+    push ax
+    ;; maybe change the calling convention or this one if we run outta cycles?
+    call MinoXYToVGAMem         ; this returns result into di
+    add sp, 4
 
     mov ax, word [bp - 6]
-    mov dx, 0
-.fill_loop:
-    cmp dx, MINO_SIZE
-    je .nextblock
-    mov cx, MINO_SIZE
-    rep stosb
-    inc dx
-    add di, SCREEN_WIDTH - MINO_SIZE
-    jmp .fill_loop
+    call DrawMino
 
 .nextblock:
     mov ax, word [bp - 8]
@@ -196,6 +179,48 @@ BlockKindToVGAColor:
     mov ax, 0
     ret
 
+
+;;; args on stack, ret in di for rep stosb
+MinoXYToVGAMem:
+    push bp
+    mov bp, sp
+    mov ax, word [bp + 4]
+    mov dx, ax
+    ;; this is specific to MINO_SIZE = 6.
+    shl ax, 2
+    shl dx, 1
+    add ax, dx
+    add ax, LAYOUT_GAMEBOARD_OFFSET_Y
+    mov bx, SCREEN_WIDTH
+    mul bx
+    mov dx, word [bp + 6]
+    mov di, dx
+    shl di, 2
+    shl dx, 1
+    add di, dx
+    add ax, LAYOUT_GAMEBOARD_OFFSET_X
+    add di, ax
+    pop bp
+    ret
+
+;;; ax = vga color, di = vga address to start at
+;;; clobbers cx and dx
+DrawMino:
+    cld
+    push di
+    mov dx, 0
+.fill_loop:
+    cmp dx, MINO_SIZE
+    je .end
+    mov cx, MINO_SIZE
+    rep stosb
+    inc dx
+    add di, SCREEN_WIDTH - MINO_SIZE
+    jmp .fill_loop
+
+.end:
+    pop di
+    ret
 
 
 %include 'globals.asm'
