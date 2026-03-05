@@ -47,8 +47,6 @@ keyboard_irq_handler:
     jmp .end
 
 .release:
-    cli
-    hlt
     or byte [cs:keyboard_irq_extended_release], 0x01
     jmp .end
 
