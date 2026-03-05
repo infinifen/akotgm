@@ -28,9 +28,12 @@ test_stage2:
     xor ax, ax
     mov es, ax
     cli
+    mov word [es:0x24], keyboard_irq_handler
+    mov word [es:0x26], 0x1000
     mov word [es:0x70], frame_irq
     mov word [es:0x72], 0x1000
     sti
+    call PS2Init
 .wait_till_modeset:
     cmp word [GLOBAL_TICKS], 300
     jb .wait_till_modeset
@@ -224,3 +227,4 @@ DrawMino:
 
 
 %include 'globals.asm'
+%include 'keyboard.asm'
