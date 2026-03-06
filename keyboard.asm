@@ -21,6 +21,8 @@ keyboard_irq_handler:
     je .extended
     cmp al, 0xf0                ; release
     je .release
+    cmp al, 0xe1                ; dreaded pause key
+    je .pause
     ;; this is a "normal" keycode
     mov byte [cs:keyboard_irq_keycode], al
     ; call game handler here
@@ -49,6 +51,9 @@ keyboard_irq_handler:
 .release:
     or byte [cs:keyboard_irq_extended_release], 0x01
     jmp .end
+
+.pause:
+    mov byte [cs:keyboard_irq_ignorectr], 8 ; falls through to .ignore_data, so we're including the byte we just received
 
 .ignore_data:
     dec byte [cs:keyboard_irq_ignorectr]
