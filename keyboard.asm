@@ -26,23 +26,7 @@ keyboard_irq_handler:
     ;; this is a "normal" keycode
     mov byte [cs:keyboard_irq_keycode], al
     ; call game handler here
-
-    mov ax, word [cs:keyboard_irq_keycode]
-    cmp al, 0x3b                ; M key
-    jne .aaaa
-    mov bx, ax
-    and bx, 0x0100
-    jnz .clear_block
-    mov byte [GlobalGameState.board + 176], 1
-    jmp .aaaa
-
-.clear_block:
-    mov byte [GlobalGameState.board + 176], 0
-
-.aaaa:
-    mov word [keyboard_irq_keycode], 0
     jmp .end
-
 
 .extended:
     or byte [cs:keyboard_irq_extended_release], 0x02
