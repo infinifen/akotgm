@@ -30,14 +30,14 @@ keyboard_irq_handler:
     jmp .end
 
 .extended:
-    mov al, 0xe000
+    mov ax, 0xe000
     call dbg_ax_hex
     or byte [cs:keyboard_irq_extended_release], 0x02
     jmp .end
 
 .release:
     call dbg_ax_hex
-    mov al, 0xf000
+    mov ax, 0xf000
     or byte [cs:keyboard_irq_extended_release], 0x01
     jmp .end
 
