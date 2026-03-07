@@ -4,7 +4,7 @@ keyboard_irq_keycode equ 0xf000
 ;; bit 0 = release bit 1 = extended
 keyboard_irq_extended_release equ 0xf001
 keyboard_irq_ignorectr equ 0xf002
-;; keyboard_irq_callback
+keyboard_irq_onkeyevent equ 0xf003
 
 ;;; my "keycodes" are words of the format 000000er kkkkkkkk
 ;;; e = extended, r = release, k = scancode
@@ -26,13 +26,18 @@ keyboard_irq_handler:
     ;; this is a "normal" keycode
     mov byte [cs:keyboard_irq_keycode], al
     ; call game handler here
+    call [keyboard_irq_onkeyevent]
     jmp .end
 
 .extended:
+    mov al, 0xe000
+    call dbg_ax_hex
     or byte [cs:keyboard_irq_extended_release], 0x02
     jmp .end
 
 .release:
+    call dbg_ax_hex
+    mov al, 0xf000
     or byte [cs:keyboard_irq_extended_release], 0x01
     jmp .end
 

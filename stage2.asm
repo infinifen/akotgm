@@ -27,13 +27,15 @@ test_stage2:
     ;; test timer int
     xor ax, ax
     mov es, ax
+    call PS2Init
     cli
     mov word [es:0x24], keyboard_irq_handler
     mov word [es:0x26], 0x1000
+    call init_gameinput
     mov word [es:0x70], frame_irq
     mov word [es:0x72], 0x1000
     sti
-    call PS2Init
+
 .wait_till_modeset:
     cmp word [GLOBAL_TICKS], 300
     jb .wait_till_modeset
@@ -41,6 +43,7 @@ test_stage2:
 .set_mode_13h:
     mov ah, 0
     mov al, 13h
+    call dbg_ax_hex
     int 10h
 
     mov byte [GlobalGameState.board + 0], 1
@@ -67,6 +70,8 @@ test_stage2:
     mov cx, 100
     rep stosb
     xor byte [GlobalGameState.board + 0x0], 0x01
+
+    mov al, byte [gameinput.inputstate]
 
     jmp .test_boarddraw
 
@@ -228,3 +233,5 @@ DrawMino:
 
 %include 'globals.asm'
 %include 'keyboard.asm'
+%include 'gameinput.asm'
+%include 'debug.asm'
