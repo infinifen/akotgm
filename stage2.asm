@@ -60,6 +60,7 @@ test_stage2:
     mov byte [GlobalGameState.board + 0x146], 1
 
 .test_boarddraw:
+    call wait_till_frame
     call DrawBoard
     mov ax, 0xa000
     mov es,ax
@@ -68,10 +69,14 @@ test_stage2:
     mov di, 320
     mov cx, 100
     rep stosb
+    mov al, byte [GLOBAL_TICKS]
+    and al, 0x1f
+    jnz .skipblock
     xor byte [GlobalGameState.board + 0x0], 0x01
-
-    mov al, byte [gameinput.inputstate]
-
+.skipblock:
+    mov ax, word [gameinput.inputstate]
+    and ax, 0x01
+    mov [GlobalGameState.board + 0x12], ax
     jmp .test_boarddraw
 
 frame_irq:
@@ -80,6 +85,15 @@ frame_irq:
     adc word [cs:GLOBAL_TICKS + 2], 0
     iret
 
+wait_till_frame:
+    push ax
+    mov ax, word [GLOBAL_TICKS]
+.poll:
+    cmp ax, word [GLOBAL_TICKS]
+    je .poll
+
+    pop ax
+    ret
 
 test_str db 'akoTGM loaded.'
          db 0
