@@ -43,7 +43,6 @@ test_stage2:
 .set_mode_13h:
     mov ah, 0
     mov al, 13h
-    call dbg_ax_hex
     int 10h
 
     mov byte [GlobalGameState.board + 0], 1
@@ -72,7 +71,8 @@ test_stage2:
     xor byte [GlobalGameState.board + 0x0], 0x01
 
     mov al, byte [gameinput.inputstate]
-
+    call dbg_ax_hex
+    
     jmp .test_boarddraw
 
 frame_irq:

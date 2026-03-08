@@ -12,8 +12,10 @@ keyboard_irq_onkeyevent equ 0xf003
 keyboard_irq_handler:
     push ax
     push bx
-    mov word [cs:keyboard_irq_keycode], 0
+    mov byte [cs:keyboard_irq_keycode], 0
+    xor ah, ah
     in al, 0x60
+    ;call dbg_ax_hex
     cmp byte [cs:keyboard_irq_ignorectr], 0
     jnz .ignore_data
     ;; compare to "special" values
@@ -23,21 +25,23 @@ keyboard_irq_handler:
     je .release
     cmp al, 0xe1                ; dreaded pause key
     je .pause
-    ;; this is a "normal" keycode
+    ;call dbg_ax_hex
+; this is a "normal" keycode
     mov byte [cs:keyboard_irq_keycode], al
     ; call game handler here
     call [keyboard_irq_onkeyevent]
+    mov byte [cs:keyboard_irq_extended_release], 0
     jmp .end
 
 .extended:
     mov ax, 0xe000
-    call dbg_ax_hex
+    ;call dbg_ax_hex
     or byte [cs:keyboard_irq_extended_release], 0x02
     jmp .end
 
 .release:
-    call dbg_ax_hex
     mov ax, 0xf000
+    call dbg_ax_hex
     or byte [cs:keyboard_irq_extended_release], 0x01
     jmp .end
 
