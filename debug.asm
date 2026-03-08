@@ -31,7 +31,7 @@ dbg_ax_hex:
 hexit_to_ascii:
     cmp al, 10
     jae .letter
-    add al, '0'-'A'
+    add al, '0'-'A'+10
 .letter:
-    add al, 'A'
+    add al, 'A'-10
     ret
