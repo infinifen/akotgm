@@ -44,9 +44,9 @@ GameInputCallback:
     mov dx, ax
     and ax, 0x2ff               ; ignore release bit, ax is now the keycode
     and dx, 0x100               ; dx = 0x100 -> dh = 1 if release
-    not dh                      ; dh = 1 if press
+    xor dh, 0x01                ; dh = 1 if press
     shr dx, 8                   ; dl = 1 if press
-    mov cx, keybinds.count - 1
+    mov cx, keybinds.count
 .keycheck_loop:
     dec cx
     mov bx, cx
