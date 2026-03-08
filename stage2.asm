@@ -71,8 +71,7 @@ test_stage2:
     xor byte [GlobalGameState.board + 0x0], 0x01
 
     mov al, byte [gameinput.inputstate]
-    call dbg_ax_hex
-    
+
     jmp .test_boarddraw
 
 frame_irq:

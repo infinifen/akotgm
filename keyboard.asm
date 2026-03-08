@@ -35,13 +35,11 @@ keyboard_irq_handler:
 
 .extended:
     mov ax, 0xe000
-    ;call dbg_ax_hex
     or byte [cs:keyboard_irq_extended_release], 0x02
     jmp .end
 
 .release:
     mov ax, 0xf000
-    call dbg_ax_hex
     or byte [cs:keyboard_irq_extended_release], 0x01
     jmp .end
 
