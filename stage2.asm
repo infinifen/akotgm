@@ -84,11 +84,23 @@ frame_irq:
 
 wait_till_frame:
     push ax
+%ifdef DBG_FREE_FRAME_TIME
+    push bx
+    xor bx, bx
+%endif
     mov ax, word [GLOBAL_TICKS]
 .poll:
+%ifdef DBG_FREE_FRAME_TIME
+    inc bx
+%endif
     cmp ax, word [GLOBAL_TICKS]
     je .poll
 
+%ifdef DBG_FREE_FRAME_TIME
+    mov ax, bx
+    call dbg_ax_hex
+    pop bx
+%endif
     pop ax
     ret
 
