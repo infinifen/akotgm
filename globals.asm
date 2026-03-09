@@ -35,7 +35,7 @@ GlobalGameState:
 .board:
     times BOARD_HEIGHT*BOARD_WIDTH_INTERNAL db 0
 .update:
-    times BOARD_HEIGHT*BOARD_WIDTH_INTERNAL db 1
+    times BOARD_HEIGHT*BOARD_WIDTH_INTERNAL db 0
 .state:
     db 0
 .transition_timer
