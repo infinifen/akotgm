@@ -45,23 +45,8 @@ test_stage2:
     mov al, 13h
     int 10h
 
-    mov byte [GlobalGameState.board + 0], 1
-    mov byte [GlobalGameState.board + 1], 1
-    mov byte [GlobalGameState.board + 2], 1
-    mov byte [GlobalGameState.board + 3], 1
-    mov byte [GlobalGameState.board + 0x19], 1
-    mov byte [GlobalGameState.board + 0x10], 1
-    mov byte [GlobalGameState.board + 0x12], 1
-    mov byte [GlobalGameState.board + 0x14], 1
-    mov byte [GlobalGameState.board + 0x16], 1
-    mov byte [GlobalGameState.board + 0x36], 1
-    mov byte [GlobalGameState.board + 0x66], 1
-    mov byte [GlobalGameState.board + 0xF6], 1
-    mov byte [GlobalGameState.board + 0x146], 1
-
 .test_boarddraw:
     call wait_till_frame
-    call DrawBoard
     mov ax, 0xa000
     mov es,ax
     mov al, byte [GlobalGameState.board]
@@ -71,12 +56,24 @@ test_stage2:
     rep stosb
     mov al, byte [GLOBAL_TICKS]
     and al, 0x1f
+    mov byte [GlobalGameState.update + 0x0], 0
     jnz .skipblock
     xor byte [GlobalGameState.board + 0x0], 0x01
+    mov byte [GlobalGameState.update + 0x0], 1
 .skipblock:
     mov ax, word [gameinput.inputstate]
     and ax, 0x01
     mov [GlobalGameState.board + 0x12], ax
+    mov [GlobalGameState.update + 0x12], 1
+
+    call DrawBoard
+.test_active:
+    push word BLOCKKIND_WHITE
+    push BlockShapes.S_0
+    push word 5
+    push word 5
+    call draw_active_piece
+    add sp, 8
     jmp .test_boarddraw
 
 frame_irq:
