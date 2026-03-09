@@ -122,3 +122,41 @@ DrawMino:
     pop di
     ret
 
+;;; __cdecl-ish void draw_active_piece (int x, int y, struct BlockShape* shape, BlockKind kind)
+draw_active_piece:
+    push bp
+    mov bp, sp
+    ;; [bp+4] = x, +6 = y, +8 = shape
+
+    mov cx, 4
+    mov dx, word [bp+4]
+    mov bx, word [bp+6]
+    mov si, word [bp+8]
+.draw_mino_loop:
+    lodsw
+    ;; al = dx ah = dy
+    add al, dl
+    add ah, bl
+    push bx                     ; ueeurgh this is ugly
+    push cx
+    push dx
+    push si
+    xor bx, bx
+    mov bl, ah
+    push bx
+    mov bl, al
+    push bx
+    call MinoXYToVGAMem
+    add sp, 4
+    mov ax, word [bp+10]
+    call BlockKindToVGAColor
+    call DrawMino
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    loop .draw_mino_loop
+
+.end:
+    pop bp
+    ret
