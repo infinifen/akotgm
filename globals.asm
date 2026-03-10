@@ -30,23 +30,3 @@ PLAYSTATE_LINEARE equ 0x45
 
 
 %include 'blockdef.asm'
-
-GlobalGameState:
-.board:
-    times BOARD_HEIGHT*BOARD_WIDTH_INTERNAL db 0
-.update:
-    times BOARD_HEIGHT*BOARD_WIDTH_INTERNAL db 0
-.state:
-    db 0
-.transition_timer
-    db -1
-.next_state:
-    db 0
-.active_piece:
-    db 0
-.active_piece_rotstate:
-    db 0
-.das
-    db 7
-.das_charge
-    db 7

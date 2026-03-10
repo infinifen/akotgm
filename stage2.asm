@@ -69,7 +69,7 @@ test_stage2:
     call DrawBoard
 .test_active:
     push word BLOCKKIND_WHITE
-    push BlockShapes.S_0
+    push BlockShapes.J_180
     push word 5
     push word 5
     call draw_active_piece
