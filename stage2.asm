@@ -49,27 +49,27 @@ test_stage2:
     call wait_till_frame
     mov ax, 0xa000
     mov es,ax
-    mov al, byte [GlobalGameState.board]
+    mov al, byte [EngineState.board]
     shl al, 5
     mov di, 320
     mov cx, 100
     rep stosb
     mov al, byte [GLOBAL_TICKS]
     and al, 0x1f
-    mov byte [GlobalGameState.update + 0x0], 0
+    mov byte [EngineState.update + 0x0], 0
     jnz .skipblock
-    xor byte [GlobalGameState.board + 0x0], 0x01
-    mov byte [GlobalGameState.update + 0x0], 1
+    xor byte [EngineState.board + 0x0], 0x01
+    mov byte [EngineState.update + 0x0], 1
 .skipblock:
     mov ax, word [gameinput.inputstate]
     and ax, 0x01
-    mov [GlobalGameState.board + 0x12], ax
-    mov [GlobalGameState.update + 0x12], 1
+    mov [EngineState.board + 0x12], ax
+    mov [EngineState.update + 0x12], 1
 
     call DrawBoard
 .test_active:
     push word BLOCKKIND_WHITE
-    push BlockShapes.J_180
+    push BlockShapes.S_0
     push word 5
     push word 5
     call draw_active_piece
@@ -135,3 +135,4 @@ puts:
 %include 'keyboard.asm'
 %include 'gameinput.asm'
 %include 'debug.asm'
+%include 'engine.asm'

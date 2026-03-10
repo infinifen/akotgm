@@ -1,7 +1,7 @@
 ;;; all drawing code should go in here
 
 ;;; Board minos are 6x6 in size.
-;;; Only minos that have the GlobalGameState.update set for their index are actually updated, as an optimization of sorts.
+;;; Only minos that have the EngineState.update set for their index are actually updated, as an optimization of sorts.
 DrawBoard:
 .setup:
     push bp
@@ -17,10 +17,10 @@ DrawBoard:
     mov word [bp - 8], 0
 .blockdrawloop:
     mov bx, word [bp - 8]
-    cmp [GlobalGameState.update + bx], 0
+    cmp [EngineState.update + bx], 0
     je .nextblock
     ;; block is to be updated now
-    mov al, byte [GlobalGameState.board + bx]
+    mov al, byte [EngineState.board + bx]
     mov word [bp-4], bx
     mov word [bp-2], bx
     and word [bp-2], 0xf
