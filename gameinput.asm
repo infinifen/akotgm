@@ -8,6 +8,14 @@ gameinput.mask.b equ 1 << 4
 gameinput.mask.c equ 1 << 5
 gameinput.mask.start equ 1 << 6
 
+gameinput.latch equ 0xf180
+gameinput.last equ 0xf182
+gameinput.held equ 0xf184
+gameinput.pressed equ 0xf186
+
+gameinput.socd_direction equ 0xf188
+gameinput.socd_last equ 0xf189
+
 keybinds equ 0xf102
 keybinds.left equ 0xf102
 keybinds.right equ 0xf104
@@ -68,4 +76,73 @@ GameInputCallback:
     pop cx
     pop ax
     pop bx
+    ret
+
+gameinput_cycle:
+    push ax
+    push bx
+    mov ax, word [gameinput.inputstate]
+    mov bx, word [gameinput.latch]
+    mov word [gameinput.last], bx
+    mov word [gameinput.latch], ax
+    and bx, ax                  ; if pressed now and last frame -> held
+    mov word [gameinput.held], bx
+    not bx                      ; not held -> not pressed last frame
+    and ax, bx                  ; and pressed now -> just pressed
+    mov word [gameinput.pressed], ax
+    call gameinput_socd_clean
+    pop bx
+    pop ax
+    ret
+
+gameinput_socd_clean:
+    ;; check if there's any applicable input at all
+    mov ax, word [gameinput.latch]
+    and ax, gameinput.mask.down | gameinput.mask.left | gameinput.mask.right
+    call dbg_ax_hex
+    jz .noinput
+    ;; check for both left/right
+    and ax, gameinput.mask.left | gameinput.mask.right
+    cmp ax, gameinput.mask.left | gameinput.mask.right
+    je .lr_both
+    ;; only one of left/right pressed rn
+    mov byte [gameinput.socd_last], al
+    mov byte [gameinput.socd_direction], al
+    jmp .down_check
+
+
+.lr_both:
+    mov ax, word [gameinput.pressed]
+    and ax, gameinput.mask.left | gameinput.mask.right
+    cmp ax, gameinput.mask.left | gameinput.mask.right
+    je .both_pressed_now
+    ;; check if one of em is pressed
+    or ax, ax
+    jnz .oneofthem              ; something is pressed and it's not both, therefore it's one
+    mov al, byte [gameinput.socd_last]
+    mov byte [gameinput.socd_direction], al
+    jmp .down_check
+
+.oneofthem:
+    mov byte [gameinput.socd_last], al
+    mov byte [gameinput.socd_direction], al
+    jmp .down_check
+
+
+.both_pressed_now:
+    ;; right wins, i guess
+    mov byte [gameinput.socd_last], gameinput.mask.right
+    mov byte [gameinput.socd_direction], gameinput.mask.right
+
+.down_check:
+    mov ax, word [gameinput.latch]
+    and ax, gameinput.mask.down
+    jz .end
+    mov byte [gameinput.socd_direction], gameinput.mask.down
+    jmp .end
+
+.noinput:
+    mov word [gameinput.socd_direction], 0 ; this also clears out socd_last
+
+.end:
     ret
