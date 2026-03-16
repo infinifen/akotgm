@@ -1,11 +1,119 @@
+BOARD_SIZE equ BOARD_HEIGHT*BOARD_WIDTH_INTERNAL
+
 EngineState equ 0xe000
 
 EngineState.board equ EngineState
 EngineState.update equ EngineState.board + BOARD_HEIGHT*BOARD_WIDTH_INTERNAL
 EngineState.state equ EngineState.update + BOARD_HEIGHT*BOARD_WIDTH_INTERNAL
 EngineState.transition_timer equ EngineState.state + 1
-EngineState.next_state equ EngineState.transition_timer + 1
+EngineState.next_state equ EngineState.transition_timer + 2
 EngineState.active_piece equ EngineState.next_state + 1
-EngineState.active_piece_rotstate equ EngineState.active_piece + 1
-EngineState.das equ EngineState.active_piece_rotstate + 1
-EngineState.das_charge equ EngineState.das + 1
+EngineState.active_piece_x equ EngineState.active_piece + 1
+EngineState.active_piece_y equ EngineState.active_piece_x + 1
+EngineState.active_piece_rotstate equ EngineState.active_piece_y + 1
+EngineState.das_charge equ EngineState.active_piece_rotstate + 1 ; signed
+EngineState.level equ EngineState.das_charge + 1 ; this is a word
+EngineState.start_tick equ EngineState.level + 2 ; this is a dword
+
+
+engine_init:
+    push es
+    push di
+    mov ax, 0x1000
+    mov es, ax
+    xor ax, ax
+
+    mov di, EngineState.board
+    mov cx, BOARD_SIZE
+    rep stosb
+    mov di, EngineState.update
+    mov cx, BOARD_SIZE
+    rep stosb
+
+    mov byte [EngineState.state], 0
+    mov word [EngineState.transition_timer], -1
+    mov byte [EngineState.next_state], 0
+    mov byte [EngineState.active_piece], 0
+    mov byte [EngineState.active_piece_rotstate], 0
+    mov byte [EngineState.das_charge], 0
+    mov byte [EngineState.level], 0
+;; TODO: read in tick count
+    mov word [EngineState.start_tick], 0
+    mov word [EngineState.start_tick + 2], 0
+
+    pop di
+    pop es
+    ret
+
+
+engine_charge_das:
+    xor bx, bx
+    mov al, byte [gameinput.socd_direction]
+    cmp byte [EngineState.das_charge], 0
+    jl .das_left
+    jg .das_right
+.charge_according_to_direction:
+    cmp al, gameinput.mask.right
+    jne .right_not_pressed
+    mov bl, 1
+.right_not_pressed:
+    cmp al, gameinput.mask.left
+    jne .left_not_pressed
+    mov bl, -1
+.left_not_pressed:
+    add byte [EngineState.das_charge], bl
+    jno .not_max_charge
+    ;; we overflowed, let's just. undo what we screwed up
+    neg bl
+    add byte [EngineState.das_charge], bl
+.not_max_charge:
+    ret
+
+.das_left:
+    cmp al, gameinput.mask.left
+    je .charge_according_to_direction
+    mov byte [EngineState.das_charge], 0
+    jmp .charge_according_to_direction
+
+.das_right:
+    cmp al, gameinput.mask.right
+    je .charge_according_to_direction
+    mov byte [EngineState.das_charge], 0
+    jmp .charge_according_to_direction
+
+
+
+;;; the heart of the engine.
+;;; the basic operation is as follows:
+;;; do state transition if applicable
+;;;   if state transition happened, call some kind of on_state_change procedure
+;;; read input
+;;; charge das if applicable
+;;; engine will be forced 1arr for now so we're choosing not to worry about arr
+;;;
+engine_frame:
+    cmp word [EngineState.transition_timer], 0
+    jb .dont_decrease_trans_timer
+    dec word [EngineState.transition_timer]
+    jz .state_transition
+
+.dont_decrease_trans_timer:
+
+.after_state_transition:
+    mov al, byte [EngineState.state]
+    and ax, 0x40                ; check if das can be charged
+    jz .no_das_charge
+    call engine_charge_das
+
+
+.no_das_charge:
+
+.state_transition:
+    mov al, byte [EngineState.next_state]
+    mov byte [EngineState.state], al
+    ;; call on_state_transition
+    jmp .after_state_transition
+
+engine_on_state_transition:
+    ;; TODO: implement..
+    ret
