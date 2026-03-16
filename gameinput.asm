@@ -99,7 +99,6 @@ gameinput_socd_clean:
     ;; check if there's any applicable input at all
     mov ax, word [gameinput.latch]
     and ax, gameinput.mask.down | gameinput.mask.left | gameinput.mask.right
-    call dbg_ax_hex
     jz .noinput
     ;; check for both left/right
     and ax, gameinput.mask.left | gameinput.mask.right
