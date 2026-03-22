@@ -105,11 +105,20 @@ engine_frame:
 .after_state_transition:
     mov al, byte [EngineState.state]
     and ax, 0x40                ; check if das can be charged
-    jz .no_das_charge
+    jz .post_das_charge
     call engine_charge_das
 
 
-.no_das_charge:
+.post_das_charge:
+    mov al, byte [EngineState.state]
+    and al, 0x80                ; check if piece can be moved
+    jz .no_piece_movement
+    call engine_handle_rotation
+    ;; call engine_apply_gravity
+    ;; call engine_handle_movement
+
+.no_piece_movement:
+    ret
 
 .state_transition:
     mov al, byte [EngineState.next_state]
@@ -120,6 +129,11 @@ engine_frame:
 engine_on_state_transition:
     ;; TODO: implement..
     ret
+
+engine_handle_rotation:
+    ;; TODO: complicated!! let's do it later
+    ret
+
 engine_piece_collides_stack:
     push bp
     mov bp, sp
