@@ -197,3 +197,24 @@ engine_piece_collides_stack:
     pop si
     pop bp
     ret
+
+;;; si = y coord
+;;; returns in ax
+engine_is_line_full:
+    push bx
+    push si
+    mov ax, 0
+    mov bx, BOARD_WIDTH
+    shl si, 4
+.loop:
+    inc si
+    cmp byte [EngineState.board - 1 + si + bx], 0; -1 because bx is "1-indexed" in this loop
+    je .end
+    dec bx
+    jnz .loop
+
+    mov ax, 1                   ; we only get here if we never jump to end and fall through the jnz
+
+.end
+    pop si
+    pop bx
