@@ -223,6 +223,6 @@ engine_is_line_full:
 
     mov ax, 1                   ; we only get here if we never jump to end and fall through the jnz
 
-.end
+.end:
     pop si
     pop bx
