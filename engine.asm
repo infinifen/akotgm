@@ -163,6 +163,10 @@ engine_piece_collides_stack:
     add al, byte [EngineState.active_piece_x]
     add ah, byte [EngineState.active_piece_y]
     ;; move offset into board into bx
+    cmp al, BOARD_WIDTH
+    jae .oob                     ; this will conveniently also jump on negative numbers
+    cmp ah, BOARD_HEIGHT
+    jae .oob
     mov bx, 0
     mov bl, ah
     shl bx, 4
@@ -184,6 +188,10 @@ engine_piece_collides_stack:
     cmp al, 1
     je .center_column
     mov ax, 1
+    jmp .end
+
+.oob:
+    mov ax, 4
     jmp .end
 
 .center_column:
