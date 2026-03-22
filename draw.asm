@@ -142,9 +142,9 @@ draw_active_piece:
     push dx
     push si
     xor bx, bx
-    mov bl, ah
-    push bx
     mov bl, al
+    push bx
+    mov bl, ah
     push bx
     call MinoXYToVGAMem
     add sp, 4
