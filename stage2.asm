@@ -45,6 +45,7 @@ test_stage2:
     mov al, 13h
     int 10h
 
+    call engine_init
 .test_boarddraw:
     call wait_till_frame
     mov ax, 0xa000
@@ -69,11 +70,17 @@ test_stage2:
     call DrawBoard
 .test_active:
     push word BLOCKKIND_WHITE
-    push BlockShapes.S_0
-    push word 5
-    push word 5
+    push BlockShapes
+    push word 0
+    push word 0
     call draw_active_piece
     add sp, 8
+
+    call gameinput_cycle
+    call engine_charge_das
+    mov al, byte [EngineState.das_charge]
+    call engine_piece_collides_stack
+    call dbg_ax_hex
     jmp .test_boarddraw
 
 frame_irq:
