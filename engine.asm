@@ -120,3 +120,66 @@ engine_frame:
 engine_on_state_transition:
     ;; TODO: implement..
     ret
+engine_piece_collides_stack:
+    push bp
+    mov bp, sp
+    push si
+    push di
+    push bx
+    push cx
+    push dx
+
+    xor ah, ah
+    mov si, BlockShapes
+    mov al, byte [EngineState.active_piece]
+    ;; one piece = 32 bytes of offset data. 32*7 < 256 so we can fit the offset in an 8 bit register
+    shl al, 5                   ; *32
+    add si, ax
+    mov al, byte [EngineState.active_piece_rotstate]
+    shl al, 3
+    add si, ax
+    ;; si = source piece offsets
+    mov cx, 4
+.check_loop:
+    dec cx
+    mov bx, cx
+    shl bx, 1
+    mov ax, word [si+bx]
+    ;; al = dx ah = dy
+    add al, byte [EngineState.active_piece_x]
+    add ah, byte [EngineState.active_piece_y]
+    ;; move offset into board into bx
+    mov bx, 0
+    mov bl, ah
+    shl bx, 4
+    xor dx, dx
+    mov dl, al
+    add bx, dx
+    cmp byte [EngineState.board + bx], 0
+    jne .collision
+    or cx, cx
+    jnz .check_loop
+    ;; no collision!
+    xor ax, ax
+    jmp .end
+
+.collision:
+    ;; check center column rule
+    sub al, [EngineState.active_piece_x]
+    call dbg_ax_hex
+    cmp al, 1
+    je .center_column
+    mov ax, 1
+    jmp .end
+
+.center_column:
+    mov ax, 2
+
+.end:
+    pop dx
+    pop cx
+    pop bx
+    pop di
+    pop si
+    pop bp
+    ret
