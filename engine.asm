@@ -9,7 +9,8 @@ EngineState.transition_timer equ EngineState.state + 1
 EngineState.next_state equ EngineState.transition_timer + 2
 EngineState.active_piece equ EngineState.next_state + 1
 EngineState.active_piece_x equ EngineState.active_piece + 1
-EngineState.active_piece_y equ EngineState.active_piece_x + 1
+EngineState.active_piece_y_frac equ EngineState.active_piece_x + 1
+EngineState.active_piece_y equ EngineState.active_piece_y_frac + 1
 EngineState.active_piece_rotstate equ EngineState.active_piece_y + 1
 EngineState.das_charge equ EngineState.active_piece_rotstate + 1 ; signed
 EngineState.level equ EngineState.das_charge + 1 ; this is a word
@@ -34,6 +35,8 @@ engine_init:
     mov word [EngineState.transition_timer], -1
     mov byte [EngineState.next_state], 0
     mov byte [EngineState.active_piece], 0
+    mov byte [EngineState.active_piece_x], 0
+    mov word [EngineState.active_piece_y_frac], 0
     mov byte [EngineState.active_piece_rotstate], 0
     mov byte [EngineState.das_charge], 0
     mov byte [EngineState.level], 0
