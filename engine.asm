@@ -134,9 +134,13 @@ engine_handle_rotation:
     ;; TODO: complicated!! let's do it later
     ret
 
+
+;;; Returns a nonzero value in ax if piece movement occurred, zero otherwise
 engine_apply_gravity:
     push bx
     push cx
+    push dx
+    xor dx, dx
     mov bx, word [EngineState.active_piece_y_frac]
     mov cl, bh
     xor ch, ch
@@ -152,6 +156,7 @@ engine_apply_gravity:
     or ax, ax
     jnz .collided
 
+    mov dx, 1
     loop .check_collision_loop
 .postloop:
     ;; if we got here, there was no collision at all
@@ -166,8 +171,11 @@ engine_apply_gravity:
     mov byte [EngineState.active_piece_y_frac], 0
 
 .end:
+    mov ax, dx
+    pop dx
     pop cx
     pop bx
+    ret
 
 
 
