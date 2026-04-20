@@ -196,7 +196,7 @@ draw_active_piece:
     ret
 
 draw_frame_preupdate:
-    mov al, [EngineState.transient.active_piece_moved]
+    mov al, [EngineState.transient.active_piece_updated]
     or al, al
     jz .no_active_piece_update
 

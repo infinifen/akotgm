@@ -17,8 +17,8 @@ EngineState.level equ EngineState.das_charge + 1 ; this is a word
 EngineState.start_tick equ EngineState.level + 2 ; this is a dword
 
 EngineState.transient equ 0xee00
-EngineState.transient.active_piece_moved equ EngineState.transient
-EngineState.transient.prev_active_x equ EngineState.transient.active_piece_moved + 1
+EngineState.transient.active_piece_updated equ EngineState.transient
+EngineState.transient.prev_active_x equ EngineState.transient.active_piece_updated + 1
 EngineState.transient.prev_active_y_frac equ EngineState.transient.prev_active_x + 1
 EngineState.transient.prev_active_y equ EngineState.transient.prev_active_y_frac + 1
 
@@ -55,7 +55,7 @@ engine_init:
     ret
 
 engine_reset_transients:
-    mov byte [EngineState.transient.active_piece_moved], 0
+    mov byte [EngineState.transient.active_piece_updated], 0
     mov al, byte [EngineState.active_piece_x]
     mov [EngineState.transient.prev_active_x], al
     mov ax, word [EngineState.active_piece_y_frac]
@@ -129,7 +129,6 @@ engine_frame:
     jz .no_piece_movement
     call engine_handle_rotation
     call engine_apply_gravity
-    or byte [EngineState.transient.active_piece_moved], al
     ;; call engine_handle_movement
 
 .no_piece_movement:
@@ -167,6 +166,8 @@ engine_apply_gravity:
     call engine_piece_collides_stack
     or ax, ax
     jnz .collided
+
+    mov byte [EngineState.transient.active_piece_updated], 1
 
     loop .check_collision_loop
 .postloop:
