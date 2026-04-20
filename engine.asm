@@ -21,6 +21,8 @@ EngineState.transient.active_piece_updated equ EngineState.transient
 EngineState.transient.prev_active_x equ EngineState.transient.active_piece_updated + 1
 EngineState.transient.prev_active_y_frac equ EngineState.transient.prev_active_x + 1
 EngineState.transient.prev_active_y equ EngineState.transient.prev_active_y_frac + 1
+EngineState.transient.prev_piece equ EngineState.transient.prev_active_y + 1
+EngineState.transient.prev_rotstate equ EngineState.transient.prev_piece + 1
 
 
 engine_init:
@@ -60,6 +62,10 @@ engine_reset_transients:
     mov [EngineState.transient.prev_active_x], al
     mov ax, word [EngineState.active_piece_y_frac]
     mov [EngineState.transient.prev_active_y_frac], ax
+    mov al, byte [EngineState.active_piece]
+    mov [EngineState.transient.prev_piece], al
+    mov al, byte [EngineState.active_piece_rotstate]
+    mov [EngineState.transient.prev_rotstate], al
     ret
 
 engine_charge_das:
