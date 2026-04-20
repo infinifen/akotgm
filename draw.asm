@@ -122,8 +122,8 @@ DrawMino:
     pop di
     ret
 
-;;; __cdecl-ish void draw_active_piece (int x, int y, struct BlockShape* shape, BlockKind kind)
-draw_active_piece:
+;;; __cdecl-ish void draw_piece (int x, int y, struct BlockShape* shape, BlockKind kind)
+draw_piece:
     push bp
     mov bp, sp
     ;; [bp+4] = x, +6 = y, +8 = shape
@@ -159,4 +159,62 @@ draw_active_piece:
 
 .end:
     pop bp
+    ret
+
+active_block_to_block_kind:
+    mov ax, BLOCKKIND_WHITE
+    ret
+
+get_active_piece_blockdef:
+    mov al, byte [EngineState.active_piece]
+    xor ah, ah
+    ;; blockdef offset = (active_piece_idx * 4 + active_piece_rotstate) * sizeof(blockdef)
+    ;; sizeof(blockdef) = 8
+    shl ax, 2
+    add al, byte [EngineState.active_piece_rotstate] ; this will never cause al to overflow because there's only 7 pieces
+    shl ax, 3
+    add ax, BlockShapes
+    ret
+
+;;; possible optimization - cache the blockdef offset instead of recalculating every frame
+draw_active_piece:
+    mov al, [EngineState.state]
+    and ax, 0x80
+    jz .ret
+    call active_block_to_block_kind
+    push ax
+    call get_active_piece_blockdef
+    push ax
+    xor ah, ah
+    mov al, byte [EngineState.active_piece_y]
+    push ax
+    mov al, byte [EngineState.active_piece_x]
+    push ax
+    call draw_piece
+    add sp, 8
+.ret:
+    ret
+
+draw_frame_preupdate:
+    mov al, [EngineState.transient.active_piece_moved]
+    or al, al
+    jz .no_active_piece_update
+
+    push word BLOCKKIND_CLEAR
+    call get_active_piece_blockdef
+    push ax
+    xor ah, ah
+    mov al, byte [EngineState.transient.prev_active_y]
+    push ax
+    mov al, byte [EngineState.transient.prev_active_x]
+    push ax
+    call draw_piece
+    add sp, 8
+
+.no_active_piece_update:
+    ret
+
+draw_frame:
+    call DrawBoard
+    call draw_active_piece
     ret
