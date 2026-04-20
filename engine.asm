@@ -114,7 +114,7 @@ engine_frame:
     and al, 0x80                ; check if piece can be moved
     jz .no_piece_movement
     call engine_handle_rotation
-    ;; call engine_apply_gravity
+    call engine_apply_gravity
     ;; call engine_handle_movement
 
 .no_piece_movement:
@@ -132,6 +132,47 @@ engine_on_state_transition:
 
 engine_handle_rotation:
     ;; TODO: complicated!! let's do it later
+    ret
+
+engine_apply_gravity:
+    push bx
+    push cx
+    mov bx, word [EngineState.active_piece_y_frac]
+    mov cl, bh
+    xor ch, ch
+    call engine_get_gravity
+    add bx, ax
+    sub cl, bh
+    neg cl                  ; this results in the actual amount of downwards unit steps the piece is taking
+
+    jcxz .postloop
+.check_collision_loop:
+    inc byte [EngineState.active_piece_y]
+    call engine_piece_collides_stack
+    or ax, ax
+    jnz .collided
+
+    loop .check_collision_loop
+.postloop:
+    ;; if we got here, there was no collision at all
+    ;; this means we can preserve the fractional part of the y coordinate
+    mov byte [EngineState.active_piece_y_frac], bl
+    jmp .end
+
+.collided:
+    ;; collided, we need to move the y coordinate back up and reset the fractional part
+    ;; TODO: what happens if active piece y was 0?
+    dec byte [EngineState.active_piece_y]
+    mov byte [EngineState.active_piece_y_frac], 0
+
+.end:
+    pop cx
+    pop bx
+
+
+
+engine_get_gravity:
+    mov ax, 0x20
     ret
 
 engine_piece_collides_stack:
