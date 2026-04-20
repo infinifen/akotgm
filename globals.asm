@@ -18,7 +18,7 @@ BLOCKKIND_WHITE equ 1
 
 
 ;;; States that a game can be in.
-;;; Bit 7 set indicates that piece movement is possible in this state.
+;;; Bit 7 set indicates that piece movement is possible in this state (and thus, the active piece should be drawn).
 ;;; Bit 6 set indicates that DAS charging is possible in this state.
 PLAYSTATE_PREGAME equ 0x0
 PLAYSTATE_READYGO equ 0x41
