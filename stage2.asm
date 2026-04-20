@@ -46,42 +46,20 @@ test_stage2:
     int 10h
 
     call engine_init
-.test_boarddraw:
-    call wait_till_frame
+    mov byte [EngineState.state], PLAYSTATE_PIECEACTIVE
     mov ax, 0xa000
-    mov es,ax
-    mov al, byte [EngineState.board]
-    shl al, 5
-    mov di, 320
-    mov cx, 100
-    rep stosb
-    mov al, byte [GLOBAL_TICKS]
-    and al, 0x1f
-    mov byte [EngineState.update + 0x0], 0
-    jnz .skipblock
-    xor byte [EngineState.board + 0x0], 0x01
-    mov byte [EngineState.update + 0x0], 1
-.skipblock:
-    mov ax, word [gameinput.inputstate]
-    and ax, 0x01
-    mov [EngineState.board + 0x12], ax
-    mov [EngineState.update + 0x12], 1
+    mov es, ax
 
-    call DrawBoard
-.test_active:
-    push word BLOCKKIND_WHITE
-    push BlockShapes
-    push word 0
-    push word 0
-    call draw_active_piece
-    add sp, 8
-
+main_game_loop:
+    call wait_till_frame
+    call draw_frame_preupdate
     call gameinput_cycle
-    call engine_charge_das
+    call engine_frame
+    call draw_frame
     mov al, byte [EngineState.das_charge]
-    call engine_piece_collides_stack
+    mov ax, word [EngineState.transient]
     call dbg_ax_hex
-    jmp .test_boarddraw
+    jmp main_game_loop
 
 frame_irq:
     ;; add to global ticks dword
