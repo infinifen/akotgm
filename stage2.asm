@@ -56,9 +56,6 @@ main_game_loop:
     call gameinput_cycle
     call engine_frame
     call draw_frame
-    mov al, byte [EngineState.das_charge]
-    mov ax, word [EngineState.transient]
-    call dbg_ax_hex
     jmp main_game_loop
 
 frame_irq:
