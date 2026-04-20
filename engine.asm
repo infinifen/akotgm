@@ -16,6 +16,9 @@ EngineState.das_charge equ EngineState.active_piece_rotstate + 1 ; signed
 EngineState.level equ EngineState.das_charge + 1 ; this is a word
 EngineState.start_tick equ EngineState.level + 2 ; this is a dword
 
+EngineState.transient equ 0xee00
+EngineState.transient.active_piece_moved equ EngineState.transient
+
 
 engine_init:
     push es
@@ -115,6 +118,7 @@ engine_frame:
     jz .no_piece_movement
     call engine_handle_rotation
     call engine_apply_gravity
+    or byte [EngineState.transient.active_piece_moved], al
     ;; call engine_handle_movement
 
 .no_piece_movement:
