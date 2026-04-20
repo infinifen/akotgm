@@ -18,6 +18,9 @@ EngineState.start_tick equ EngineState.level + 2 ; this is a dword
 
 EngineState.transient equ 0xee00
 EngineState.transient.active_piece_moved equ EngineState.transient
+EngineState.transient.prev_active_x equ EngineState.transient.active_piece_moved + 1
+EngineState.transient.prev_active_y_frac equ EngineState.transient.prev_active_x + 1
+EngineState.transient.prev_active_y equ EngineState.transient.prev_active_y_frac + 1
 
 
 engine_init:
@@ -51,6 +54,13 @@ engine_init:
     pop es
     ret
 
+engine_reset_transients:
+    mov byte [EngineState.transient.active_piece_moved], 0
+    mov al, byte [EngineState.active_piece_x]
+    mov [EngineState.transient.prev_active_x], al
+    mov ax, word [EngineState.active_piece_y_frac]
+    mov [EngineState.transient.prev_active_y_frac], ax
+    ret
 
 engine_charge_das:
     xor bx, bx
@@ -98,6 +108,7 @@ engine_charge_das:
 ;;; engine will be forced 1arr for now so we're choosing not to worry about arr
 ;;;
 engine_frame:
+    call engine_reset_transients
     cmp word [EngineState.transition_timer], 0
     jb .dont_decrease_trans_timer
     dec word [EngineState.transition_timer]
@@ -139,12 +150,9 @@ engine_handle_rotation:
     ret
 
 
-;;; Returns a nonzero value in ax if piece movement occurred, zero otherwise
 engine_apply_gravity:
     push bx
     push cx
-    push dx
-    xor dx, dx
     mov bx, word [EngineState.active_piece_y_frac]
     mov cl, bh
     xor ch, ch
@@ -160,7 +168,6 @@ engine_apply_gravity:
     or ax, ax
     jnz .collided
 
-    mov dx, 1
     loop .check_collision_loop
 .postloop:
     ;; if we got here, there was no collision at all
@@ -175,8 +182,6 @@ engine_apply_gravity:
     mov byte [EngineState.active_piece_y_frac], 0
 
 .end:
-    mov ax, dx
-    pop dx
     pop cx
     pop bx
     ret
