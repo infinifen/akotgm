@@ -12,7 +12,8 @@ EngineState.active_piece_x equ EngineState.active_piece + 1
 EngineState.active_piece_y_frac equ EngineState.active_piece_x + 1
 EngineState.active_piece_y equ EngineState.active_piece_y_frac + 1
 EngineState.active_piece_rotstate equ EngineState.active_piece_y + 1
-EngineState.das_charge equ EngineState.active_piece_rotstate + 1 ; signed
+EngineState.active_piece_lockdelay equ EngineState.active_piece_rotstate + 1
+EngineState.das_charge equ EngineState.active_piece_lockdelay + 1 ; signed
 EngineState.level equ EngineState.das_charge + 1 ; this is a word
 EngineState.start_tick equ EngineState.level + 2 ; this is a dword
 
@@ -46,6 +47,7 @@ engine_init:
     mov byte [EngineState.active_piece_x], 0
     mov word [EngineState.active_piece_y_frac], 0
     mov byte [EngineState.active_piece_rotstate], 0
+    mov byte [EngineState.active_piece_lockdelay], 0
     mov byte [EngineState.das_charge], 0
     mov byte [EngineState.level], 0
 ;; TODO: read in tick count
@@ -138,6 +140,7 @@ engine_frame:
     call engine_handle_movement
 
 .no_piece_movement:
+    call engine_update_grounded
     ret
 
 .state_transition:
@@ -174,6 +177,7 @@ engine_apply_gravity:
     jnz .collided
 
     mov byte [EngineState.transient.active_piece_updated], 1
+    mov byte [EngineState.active_piece_lockdelay], 0
 
     loop .check_collision_loop
 .postloop:
@@ -244,6 +248,78 @@ engine_get_das:
     mov ax, 6
     ret
 
+engine_update_grounded:
+    inc byte [EngineState.active_piece_y]
+    call engine_piece_collides_stack
+    or ax, ax
+    jz .notgrounded
+    ;; grounded here
+    inc byte [EngineState.active_piece_lockdelay]
+    call engine_get_lockdelay
+    cmp byte [EngineState.active_piece_lockdelay], al
+    jbe .notgrounded
+    dec byte [EngineState.active_piece_y]
+    call engine_lock_piece
+    call engine_next_piece
+    ret
+
+.notgrounded:
+    dec byte [EngineState.active_piece_y]
+    ret
+
+engine_lock_piece:
+    push si
+    push di
+    push bx
+    push cx
+    push dx
+
+    call active_block_to_block_kind
+    mov cx, ax
+    call get_active_piece_blockdef
+    mov si, ax
+    ;; si = source piece offsets
+    mov bx, 8
+.fill_loop:
+    sub bx, 2
+    mov ax, word [si+bx]
+    call dbg_ax_hex
+    ;; al = dx ah = dy
+    add al, byte [EngineState.active_piece_x]
+    add ah, byte [EngineState.active_piece_y]
+    call dbg_ax_hex
+    xor dx, dx
+    add dl, ah
+    shl dx, 4
+    add dl, al                  ; al is at most 10 so this is not overflowing dl
+    mov di, dx
+    mov ax, dx
+    call dbg_ax_hex
+    mov byte [EngineState.board + di], cl
+    mov byte [EngineState.update + di], 1
+    cmp bx, 0
+    jne .fill_loop
+
+    pop dx
+    pop cx
+    pop bx
+    pop di
+    pop si
+    ret
+
+engine_next_piece:
+    ;; TODO: make this actually do things
+    mov byte [EngineState.active_piece], 3
+    mov byte [EngineState.active_piece_rotstate], 1
+    mov byte [EngineState.active_piece_x], 3
+    mov byte [EngineState.active_piece_y], 0 ; TODO: redo this when we get 21 rows
+    mov byte [EngineState.transient.active_piece_updated], 1
+    mov byte [EngineState.active_piece_lockdelay], 0
+    ;; level shenanigans that we don't need
+
+engine_get_lockdelay:
+    mov ax, 30
+    ret
 
 engine_piece_collides_stack:
     push bp
@@ -288,7 +364,6 @@ engine_piece_collides_stack:
 .collision:
     ;; check center column rule
     sub al, [EngineState.active_piece_x]
-    call dbg_ax_hex
     cmp al, 1
     je .center_column
     mov ax, 1
