@@ -254,15 +254,8 @@ engine_piece_collides_stack:
     push cx
     push dx
 
-    xor ah, ah
-    mov si, BlockShapes
-    mov al, byte [EngineState.active_piece]
-    ;; one piece = 32 bytes of offset data. 32*7 < 256 so we can fit the offset in an 8 bit register
-    shl al, 5                   ; *32
-    add si, ax
-    mov al, byte [EngineState.active_piece_rotstate]
-    shl al, 3
-    add si, ax
+    call get_active_piece_blockdef
+    mov si, ax
     ;; si = source piece offsets
     mov cx, 4
 .check_loop:
