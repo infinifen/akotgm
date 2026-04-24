@@ -135,7 +135,7 @@ engine_frame:
     jz .no_piece_movement
     call engine_handle_rotation
     call engine_apply_gravity
-    ;; call engine_handle_movement
+    call engine_handle_movement
 
 .no_piece_movement:
     ret
@@ -193,11 +193,57 @@ engine_apply_gravity:
     pop bx
     ret
 
-
-
 engine_get_gravity:
     mov ax, 0x20
     ret
+
+engine_handle_movement:
+    push bx
+    push cx
+    push dx
+    ;; save previous state of this thing so 1 doesn't get overwritten to 0
+    mov dl, byte [EngineState.transient.active_piece_updated]
+    call engine_get_das
+    mov bx, ax
+    mov al, byte [EngineState.das_charge]
+    cmp al, 1
+    je .right
+    cmp al, -1
+    je .left
+    cmp al, bl
+    jge .right
+    neg bl
+    cmp al, bl
+    jle .left
+    jmp .nocollide
+
+.left:
+    mov cl, -1
+    jmp .move
+
+.right:
+    mov cl, 1
+
+.move:
+    mov byte [EngineState.transient.active_piece_updated], 1
+    add byte [EngineState.active_piece_x], cl
+    call engine_piece_collides_stack
+    or ax, ax
+    jz .nocollide
+    ;; collided, undo movement
+    sub byte [EngineState.active_piece_x], cl
+    mov byte [EngineState.transient.active_piece_updated], dl
+
+.nocollide:
+    pop dx
+    pop cx
+    pop bx
+    ret
+
+engine_get_das:
+    mov ax, 6
+    ret
+
 
 engine_piece_collides_stack:
     push bp
