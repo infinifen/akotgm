@@ -161,21 +161,6 @@ draw_piece:
     pop bp
     ret
 
-active_block_to_block_kind:
-    mov ax, BLOCKKIND_WHITE
-    ret
-
-get_active_piece_blockdef:
-    mov al, byte [EngineState.active_piece]
-    xor ah, ah
-    ;; blockdef offset = (active_piece_idx * 4 + active_piece_rotstate) * sizeof(blockdef)
-    ;; sizeof(blockdef) = 8
-    shl ax, 2
-    add al, byte [EngineState.active_piece_rotstate] ; this will never cause al to overflow because there's only 7 pieces
-    shl ax, 3
-    add ax, BlockShapes
-    ret
-
 ;;; possible optimization - cache the blockdef offset instead of recalculating every frame
 draw_active_piece:
     mov al, [EngineState.state]
