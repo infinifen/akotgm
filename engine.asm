@@ -394,7 +394,6 @@ engine_is_line_full:
     mov bx, BOARD_WIDTH
     shl si, 4
 .loop:
-    inc si
     cmp byte [EngineState.board - 1 + si + bx], 0; -1 because bx is "1-indexed" in this loop
     je .end
     dec bx
