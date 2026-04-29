@@ -283,18 +283,15 @@ engine_lock_piece:
 .fill_loop:
     sub bx, 2
     mov ax, word [si+bx]
-    call dbg_ax_hex
     ;; al = dx ah = dy
     add al, byte [EngineState.active_piece_x]
     add ah, byte [EngineState.active_piece_y]
-    call dbg_ax_hex
     xor dx, dx
     add dl, ah
     shl dx, 4
     add dl, al                  ; al is at most 10 so this is not overflowing dl
     mov di, dx
     mov ax, dx
-    call dbg_ax_hex
     mov byte [EngineState.board + di], cl
     mov byte [EngineState.update + di], 1
     cmp bx, 0
