@@ -24,6 +24,7 @@ EngineState.transient.prev_active_y_frac equ EngineState.transient.prev_active_x
 EngineState.transient.prev_active_y equ EngineState.transient.prev_active_y_frac + 1
 EngineState.transient.prev_piece equ EngineState.transient.prev_active_y + 1
 EngineState.transient.prev_rotstate equ EngineState.transient.prev_piece + 1
+EngineState.transient.full_lines equ EngineState.transient.prev_rotstate + 1 ; this is 4 bytes for 4 possible new full lines
 
 
 engine_init:
@@ -259,7 +260,10 @@ engine_update_grounded:
     cmp byte [EngineState.active_piece_lockdelay], al
     jbe .notgrounded
     dec byte [EngineState.active_piece_y]
+    ;; this is getting weirdly close to "should be refactored out into its own function" status
     call engine_lock_piece
+    call engine_check_full_lines
+    call engine_clear_lines
     call engine_next_piece
     ret
 
@@ -316,6 +320,10 @@ engine_next_piece:
 
 engine_get_lockdelay:
     mov ax, 30
+    ret
+
+engine_get_are:
+    mov ax, 15
     ret
 
 engine_piece_collides_stack:
@@ -399,8 +407,127 @@ engine_is_line_full:
     mov ax, 1                   ; we only get here if we never jump to end and fall through the jnz
 
 .end:
+    call dbg_ax_hex
     pop si
     pop bx
+    ret
+
+;;; NOTE: this function depends on a sane board state in order to not buffer overflow. there need to be at most 4 full lines
+;;; which is guaranteed under normal gameplay except in the presence of items, which i am not implementing for now
+engine_check_full_lines:
+    push si
+    push di
+    mov word [EngineState.transient.full_lines], 0xffff
+    mov word [EngineState.transient.full_lines + 2], 0xffff
+    mov si, BOARD_HEIGHT
+    mov di, EngineState.transient.full_lines
+.check_loop:
+    dec si
+    call engine_is_line_full
+    or ax, ax
+    jz .notfull
+    mov ax, si
+    mov byte [di], al           ; not using stosb here because i do not feel like setting ES
+    call dbg_ax_hex
+    inc di
+.notfull:
+    or si, si
+    jnz .check_loop
+
+    pop di
+    pop si
+    ret
+
+;;; si = line to clear
+;;; this does not move the rest of the board down!
+engine_clear_line:
+    push si
+    push di
+    push es
+    mov ax, ds
+    mov es, ax
+    cld
+
+    ;; zero out the target line with rep stosb
+    shl si, 4
+    mov di, EngineState.board
+    mov cx, BOARD_WIDTH
+    mov al, 0
+    rep stosb
+
+    pop es
+    pop di
+    pop si
+    ret
+
+;;; si = first "destination" line - that is, the line that the first moved line will end up at
+;;; this is so that it can be straightforwardly used after a line is cleared without changing the argument
+engine_move_lines_down:
+    ;; check if si is 0, if yes there is nothing to do
+    cmp si, 0
+    jne .things_to_do
+    ret
+.things_to_do:
+    push es
+    push si
+    push di
+    push si                     ; for convenience
+    mov ax, ds
+    mov es, ax
+
+    ;; the way we accomplish the moving is with a rep movsb with the direction flag set, essentially a memmove()
+    std
+    shl si, 4
+    ;; we want to move as many bytes as there are left to the start of the board, which is conveniently in si right now
+    mov cx, si
+    ;; we want the destination pointer at the end of the si-pointed line (base+si+BOARD_WIDTH_INTERNAL-1),
+    ;; and source at the end of the previous line (base+si-1)
+    add si, EngineState.board - 1
+    mov di, si
+    add di, BOARD_WIDTH_INTERNAL
+    ;; magic!
+    rep movsb
+
+    ;; we also need to let the draw code know that it needs to update the entire board up to that point
+    pop si                      ; retrieve the si we pushed earlier
+    ;; mostly the same as before with stosb instead
+    mov al, 1
+    shl si, 4
+    mov cx, si
+    add si, EngineState.update - 1
+    mov di, si
+    add di, BOARD_WIDTH_INTERNAL
+    ;; magic!
+    rep stosb
+
+    cld
+    pop di
+    pop si
+    pop es
+    ret
+
+engine_clear_lines:
+    push bx
+    mov bx, 4
+.lp:
+    dec bx
+    mov al, byte [EngineState.transient.full_lines + bx]
+    cmp al, -1
+    je .no_line
+
+    mov si, ax
+    call engine_clear_line
+    call engine_move_lines_down
+
+.no_line:
+    or bx, bx
+    jnz .lp
+
+    pop bx
+    ret
+
+
+
 
 active_block_to_block_kind:
     mov ax, BLOCKKIND_WHITE
