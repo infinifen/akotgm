@@ -47,8 +47,21 @@ test_stage2:
 
     call engine_init
     mov byte [EngineState.state], PLAYSTATE_PIECEACTIVE
+    mov byte [EngineState.active_piece], 6
+    mov byte [EngineState.active_piece_rotstate], 3
     mov ax, 0xa000
     mov es, ax
+
+    ;; FIXME: rng test pls remove
+    mov word [RngState.s0 + 0], 0x1234
+    mov word [RngState.s0 + 2], 0x1234
+    mov word [RngState.s0 + 4], 0x1234
+    mov word [RngState.s0 + 6], 0x1234
+    mov word [RngState.s0 + 8], 0x1234
+    mov word [RngState.s0 + 10], 0x1234
+    mov word [RngState.s0 + 12], 0x1234
+    mov word [RngState.s0 + 14], 0x1234
+    jmp $
 
 main_game_loop:
     call wait_till_frame
@@ -118,3 +131,4 @@ puts:
 %include 'gameinput.asm'
 %include 'debug.asm'
 %include 'engine.asm'
+%include 'rng.asm'
