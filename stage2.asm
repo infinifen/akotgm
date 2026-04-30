@@ -36,7 +36,28 @@ test_stage2:
     mov word [es:0x72], 0x1000
     sti
 
+.seed_rng:
+    ;; seed lower bits with time
+    mov ax, 0
+    int 0x1a
+    ;; cx:dx are tick counter
+    mov word [RngState.s0], dx
+    mov word [RngState.s0 + 2], cx
+    shl cx, 4
+    xor word [RngState.s0], cx
+    shl dx, 5
+    xor word [RngState.s0 + 2], dx
+    ;; this is uhh,, still just 32 bits out of the 128 we should have
+    ;; let's use the date
+    mov ah, 0x2a
+    int 0x21
+    mov word [RngState.s2 + 2], dx
+    mov word [RngState.s2], cx
+
+
 .wait_till_modeset:
+    ;; scramble the rng here because why not
+    call rng_next
     cmp word [GLOBAL_TICKS], 300
     jb .wait_till_modeset
 
@@ -51,17 +72,6 @@ test_stage2:
     mov byte [EngineState.active_piece_rotstate], 3
     mov ax, 0xa000
     mov es, ax
-
-    ;; FIXME: rng test pls remove
-    mov word [RngState.s0 + 0], 0x1234
-    mov word [RngState.s0 + 2], 0x1234
-    mov word [RngState.s0 + 4], 0x1234
-    mov word [RngState.s0 + 6], 0x1234
-    mov word [RngState.s0 + 8], 0x1234
-    mov word [RngState.s0 + 10], 0x1234
-    mov word [RngState.s0 + 12], 0x1234
-    mov word [RngState.s0 + 14], 0x1234
-    jmp $
 
 main_game_loop:
     call wait_till_frame
