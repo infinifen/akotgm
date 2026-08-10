@@ -54,6 +54,7 @@ engine_init:
 ;; TODO: read in tick count
     mov word [EngineState.start_tick], 0
     mov word [EngineState.start_tick + 2], 0
+    call randomizer_init
 
     pop di
     pop es
@@ -309,14 +310,15 @@ engine_lock_piece:
     ret
 
 engine_next_piece:
-    ;; TODO: make this actually do things
-    mov byte [EngineState.active_piece], 3
-    mov byte [EngineState.active_piece_rotstate], 1
+    call randomizer_next
+    mov byte [EngineState.active_piece], al
+    mov byte [EngineState.active_piece_rotstate], 0
     mov byte [EngineState.active_piece_x], 3
     mov byte [EngineState.active_piece_y], 0 ; TODO: redo this when we get 21 rows
     mov byte [EngineState.transient.active_piece_updated], 1
     mov byte [EngineState.active_piece_lockdelay], 0
     ;; level shenanigans that we don't need
+    ret
 
 engine_get_lockdelay:
     mov ax, 30
@@ -407,7 +409,6 @@ engine_is_line_full:
     mov ax, 1                   ; we only get here if we never jump to end and fall through the jnz
 
 .end:
-    call dbg_ax_hex
     pop si
     pop bx
     ret
@@ -428,7 +429,6 @@ engine_check_full_lines:
     jz .notfull
     mov ax, si
     mov byte [di], al           ; not using stosb here because i do not feel like setting ES
-    call dbg_ax_hex
     inc di
 .notfull:
     or si, si

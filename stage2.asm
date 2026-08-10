@@ -142,3 +142,4 @@ puts:
 %include 'debug.asm'
 %include 'engine.asm'
 %include 'rng.asm'
+%include 'randomizer.asm'
