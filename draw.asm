@@ -79,26 +79,28 @@ BlockKindToVGAColor:
     mov ax, 0
     ret
 
-
 ;;; args on stack, ret in di for rep stosb
 MinoXYToVGAMem:
     push bp
     mov bp, sp
-    mov ax, word [bp + 4]
-    mov dx, ax
+    mov di, word [bp + 4]
+    mov dx, di
     ;; this is specific to MINO_SIZE = 6.
-    shl ax, 2
-    shl dx, 1
-    add ax, dx
-    add ax, LAYOUT_GAMEBOARD_OFFSET_Y
-    mov bx, SCREEN_WIDTH
-    mul bx
-    mov dx, word [bp + 6]
-    mov di, dx
     shl di, 2
     shl dx, 1
     add di, dx
-    add ax, LAYOUT_GAMEBOARD_OFFSET_X
+    add di, LAYOUT_GAMEBOARD_OFFSET_Y
+    ;; screen width is 320 (256+64), therefore we can just do this with 2 shifts
+    mov dx, di
+    shl di, 8
+    shl dx, 6
+    add di, dx
+    mov ax, word [bp + 6]
+    mov dx, ax
+    shl ax, 2
+    shl dx, 1
+    add ax, dx
+    add di, LAYOUT_GAMEBOARD_OFFSET_X
     add di, ax
     pop bp
     ret
