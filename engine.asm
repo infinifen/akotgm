@@ -156,7 +156,65 @@ engine_on_state_transition:
     ret
 
 engine_handle_rotation:
-    ;; TODO: complicated!! let's do it later
+    mov cx, word [gameinput.pressed]
+    mov ax, cx
+    and ax, gameinput.mask.a | gameinput.mask.c
+    jnz .rot_ccw
+    mov ax, cx
+    and ax, gameinput.mask.b
+    jnz .rot_cw
+
+    ret                         ; no rotation
+
+.rot_ccw:
+    mov dx, -1
+    jmp .try_rotate
+
+.rot_cw:
+    mov dx, 1
+
+.try_rotate:
+    push word [EngineState.active_piece_x]
+    push word [EngineState.active_piece_rotstate]
+
+    ;; change rotstate. see if it's just fine
+    add byte [EngineState.active_piece_rotstate], dl
+    and byte [EngineState.active_piece_rotstate], 0x3
+    call engine_piece_collides_stack
+    or ax, ax
+    jz .ok
+    cmp ax, 2                   ; check center column rule
+    je .fail
+
+    ;; it was not fine. try applying kicks (if we can)
+    ;; I and O do not kick but O doesn't need to be checked because it will never change its shape
+    ;; I is blockdef #0
+    cmp byte [EngineState.active_piece], 0
+    je .fail
+
+    ;; apply right kick
+    inc byte [EngineState.active_piece_x]
+    call engine_piece_collides_stack
+    or ax, ax
+    jz .ok
+
+    ;; apply left kick
+    sub byte [EngineState.active_piece_x], 2 ; -2 bcs we added one with the right kick
+    call engine_piece_collides_stack
+    or ax, ax
+    jz .ok
+
+.fail:
+    pop ax
+    mov byte [EngineState.active_piece_rotstate], al
+    pop ax
+    mov byte [EngineState.active_piece_x], al
+    ret
+
+.ok:
+    mov byte [EngineState.transient.active_piece_updated], 1
+    pop ax
+    pop ax
     ret
 
 
@@ -200,7 +258,10 @@ engine_apply_gravity:
     ret
 
 engine_get_gravity:
-    mov ax, 0x20
+    mov ax, word [gameinput.socd_direction]
+    and ax, gameinput.mask.down
+    shl ax, 6                   ; down is bit 2 so if pressed it will go to bit 8
+    add ax, 0x20
     ret
 
 engine_handle_movement:
@@ -540,6 +601,17 @@ get_active_piece_blockdef:
     ;; sizeof(blockdef) = 8
     shl ax, 2
     add al, byte [EngineState.active_piece_rotstate] ; this will never cause al to overflow because there's only 7 pieces
+    shl ax, 3
+    add ax, BlockShapes
+    ret
+
+get_pre_rotation_blockdef:
+    mov al, byte [EngineState.active_piece]
+    xor ah, ah
+    ;; blockdef offset = (active_piece_idx * 4 + active_piece_rotstate) * sizeof(blockdef)
+    ;; sizeof(blockdef) = 8
+    shl ax, 2
+    add al, byte [EngineState.transient.prev_rotstate] ; this will never cause al to overflow because there's only 7 pieces
     shl ax, 3
     add ax, BlockShapes
     ret

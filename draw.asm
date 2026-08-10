@@ -188,7 +188,7 @@ draw_frame_preupdate:
     jz .no_active_piece_update
 
     push word BLOCKKIND_CLEAR
-    call get_active_piece_blockdef
+    call get_pre_rotation_blockdef
     push ax
     xor ah, ah
     mov al, byte [EngineState.transient.prev_active_y]
