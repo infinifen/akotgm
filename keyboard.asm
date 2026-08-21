@@ -61,23 +61,31 @@ PS2Init:
     ;; disable ps/2 devices
     mov al, 0xad
     out 0x64, al
+    call .waitforacceptdata
     mov al, 0xa7
     out 0x64, al
+    call .waitforacceptdata
+    in al, 0x64
+    and al, 0x01
+    jz .noread
     in al, 0x60                 ; discard just in case
+.noread:
     ;; write configuration byte
     mov al, 0x60
     out 0x64, al
     call .waitforacceptdata
 
-    mov al, 0b0_01_00_1_00      ; second port disabled, translation disabled, first port enabled
+    mov al, 0b0_01_10_1_00      ; second port disabled, translation disabled, first port also disabled rn
                                 ; without irqs for now!! we want to poll for a bit, will reenable later
     out 0x60, al
+    call .waitforacceptdata
     ;; todo add the test commands and stuff here
 
     ;; reenable first port
     mov al, 0xae
     out 0x64, al
 
+    call .waitforacceptdata
     mov al, 0xf5
     out 0x60, al                ; disable scanning
 
@@ -110,7 +118,7 @@ PS2Init:
 .waitforack:
     in al, 0x64
     and al, 0x01
-    jnz .waitforack
+    jz .waitforack
     in al, 0x60
     cmp al, 0xfa
     jne .waitforack

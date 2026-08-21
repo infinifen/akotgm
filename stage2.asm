@@ -27,8 +27,8 @@ test_stage2:
     ;; test timer int
     xor ax, ax
     mov es, ax
-    call PS2Init
     cli
+    call PS2Init
     mov word [es:0x24], keyboard_irq_handler
     mov word [es:0x26], 0x1000
     call init_gameinput
