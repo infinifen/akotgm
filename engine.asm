@@ -118,6 +118,9 @@ engine_charge_das:
 ;;; engine will be forced 1arr for now so we're choosing not to worry about arr
 ;;;
 engine_frame:
+    mov ah, byte [EngineState.state]
+    mov al, byte [EngineState.next_state]
+    mov ax, word [EngineState.transition_timer]
     call engine_reset_transients
     cmp word [EngineState.transition_timer], 0
     jb .dont_decrease_trans_timer
@@ -140,19 +143,64 @@ engine_frame:
     call engine_handle_rotation
     call engine_apply_gravity
     call engine_handle_movement
+    call engine_update_grounded
 
 .no_piece_movement:
-    call engine_update_grounded
     ret
 
 .state_transition:
+    mov ax, 0xaaaa
+    call dbg_ax_hex
     mov al, byte [EngineState.next_state]
     mov byte [EngineState.state], al
-    ;; call on_state_transition
+    call engine_on_state_transition
     jmp .after_state_transition
 
+
 engine_on_state_transition:
-    ;; TODO: implement..
+    mov bl, byte [EngineState.state]
+    xor bh, bh
+    and bx, 0xf
+    shl bx, 1
+    mov ax, engine_state_transition_callbacks
+    add bx, ax
+    mov bx, word [bx]
+    xchg bx, bx
+    jmp bx
+
+engine_state_transition_callbacks:
+    ;; 0x00 = pregame
+    dw engine_state_enter_pregame
+    ;; 0x01 = readygo
+    dw engine_state_enter_readygo
+    ;; 0x02 = piece active
+    dw engine_state_enter_pieceactive
+    ;; 0x03 = are
+    dw engine_state_enter_are
+    ;; 0x04 = lcd
+    dw engine_state_enter_lcd
+    ;; 0x05 = lineare
+    dw engine_state_enter_lineare
+
+engine_state_enter_pregame:
+engine_state_enter_readygo:
+engine_state_enter_are:
+engine_state_enter_lcd:
+    mov ax, 0xcafe
+    call dbg_ax_hex
+    ret
+
+engine_state_enter_lineare:
+    call engine_clear_lines
+    mov byte [EngineState.next_state], PLAYSTATE_PIECEACTIVE
+    call engine_get_lineare
+    mov word [EngineState.transition_timer], ax
+    ret
+
+engine_state_enter_pieceactive:
+    mov ax, 0xcaff
+    call dbg_ax_hex
+    call engine_next_piece
     ret
 
 engine_handle_rotation:
@@ -261,7 +309,7 @@ engine_get_gravity:
     mov ax, word [gameinput.socd_direction]
     and ax, gameinput.mask.down
     shl ax, 6                   ; down is bit 2 so if pressed it will go to bit 8
-    add ax, 0x20
+    add ax, 0x08
     ret
 
 engine_handle_movement:
@@ -314,6 +362,7 @@ engine_get_das:
 engine_update_grounded:
     inc byte [EngineState.active_piece_y]
     call engine_piece_collides_stack
+    dec byte [EngineState.active_piece_y]
     or ax, ax
     jz .notgrounded
     ;; grounded here
@@ -321,16 +370,31 @@ engine_update_grounded:
     call engine_get_lockdelay
     cmp byte [EngineState.active_piece_lockdelay], al
     jbe .notgrounded
-    dec byte [EngineState.active_piece_y]
     ;; this is getting weirdly close to "should be refactored out into its own function" status
     call engine_lock_piece
     call engine_check_full_lines
-    call engine_clear_lines
-    call engine_next_piece
+    cmp byte [EngineState.transient.full_lines], 0xff ; if first is set there's a line clear
+    je .no_line_clear
+    ;; line cleared here
+    mov byte [EngineState.state], PLAYSTATE_LCD
+    mov byte [EngineState.next_state], PLAYSTATE_LINEARE
+    xchg bx, bx
+    call engine_get_lcd
+    mov word [EngineState.transition_timer], ax
+    ; call engine_clear_lines
+    ; call engine_next_piece
+    ret
+
+
+.no_line_clear:
+    mov byte [EngineState.state], PLAYSTATE_ARE
+    mov byte [EngineState.next_state], PLAYSTATE_PIECEACTIVE
+    call engine_get_are
+    mov word [EngineState.transition_timer], ax
+    call engine_state_enter_are
     ret
 
 .notgrounded:
-    dec byte [EngineState.active_piece_y]
     ret
 
 engine_lock_piece:
@@ -387,6 +451,14 @@ engine_get_lockdelay:
 
 engine_get_are:
     mov ax, 15
+    ret
+
+engine_get_lcd:
+    mov ax, 30
+    ret
+
+engine_get_lineare:
+    mov ax, 20
     ret
 
 engine_piece_collides_stack:
@@ -570,6 +642,7 @@ engine_move_lines_down:
 engine_clear_lines:
     push bx
     mov bx, 4
+    xor ah, ah
 .lp:
     dec bx
     mov al, byte [EngineState.transient.full_lines + bx]

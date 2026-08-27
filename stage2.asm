@@ -1,6 +1,6 @@
-org 0x0000
+;org 0x0000
 bits 16
-cpu 286
+cpu 386
 
 test_stage2:
     ;; set up stack
@@ -58,7 +58,7 @@ test_stage2:
 .wait_till_modeset:
     ;; scramble the rng here because why not
     call rng_next
-    cmp word [GLOBAL_TICKS], 300
+    cmp word [GLOBAL_TICKS], 2
     jb .wait_till_modeset
 
 .set_mode_13h:
@@ -78,6 +78,8 @@ main_game_loop:
     call draw_frame_preupdate
     call gameinput_cycle
     call engine_frame
+    mov ax, 0x1234
+    call dbg_ax_hex
     call draw_frame
     jmp main_game_loop
 
