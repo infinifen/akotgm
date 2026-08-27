@@ -13,7 +13,7 @@ realstart:
     mov ax, 0x1000
     mov es, ax
     mov ah, 0x02
-    mov al, 5                   ; read 5 sectors for now
+    mov al, 6                   ; read 6 sectors for now
     xor bx, bx
 
     mov ch, 0                   ; cylinder
