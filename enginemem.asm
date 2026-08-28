@@ -27,3 +27,8 @@ EngineState.transient.prev_active_y equ EngineState.transient.prev_active_y_frac
 EngineState.transient.prev_piece equ EngineState.transient.prev_active_y + 1
 EngineState.transient.prev_rotstate equ EngineState.transient.prev_piece + 1
 EngineState.transient.full_lines equ EngineState.transient.prev_rotstate + 1 ; this is 4 bytes for 4 possible new full lines
+
+EngineState.scoring.score equ 0xef00 ; dword
+EngineState.scoring.level100 equ EngineState.scoring.score + 4 ; byte
+EngineState.scoring.level equ EngineState.scoring.level100 + 1 ; byte
+EngineState.scoring.lines equ EngineState.scoring.level + 1    ; word

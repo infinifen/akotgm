@@ -1,6 +1,6 @@
 ;org 0x0000
 bits 16
-cpu 386
+cpu 286
 
 test_stage2:
     ;; set up stack
@@ -78,8 +78,6 @@ main_game_loop:
     call draw_frame_preupdate
     call gameinput_cycle
     call engine_frame
-    mov ax, 0x1234
-    call dbg_ax_hex
     call draw_frame
     jmp main_game_loop
 

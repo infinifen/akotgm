@@ -27,6 +27,11 @@ engine_init:
 ;; TODO: read in tick count
     mov word [EngineState.start_tick], 0
     mov word [EngineState.start_tick + 2], 0
+    mov word [EngineState.scoring.score], 0
+    mov word [EngineState.scoring.score + 2], 0
+    mov byte [EngineState.scoring.level100], 0
+    mov byte [EngineState.scoring.level], 0
+    mov word [EngineState.scoring.lines], 0
     call randomizer_init
 
     pop di
@@ -91,8 +96,10 @@ engine_charge_das:
 ;;; engine will be forced 1arr for now so we're choosing not to worry about arr
 ;;;
 engine_frame:
-    mov ah, byte [EngineState.state]
-    mov al, byte [EngineState.next_state]
+    mov ax, word [EngineState.scoring.level100]
+    call dbg_ax_hex
+    mov ax, 0x2137
+    call dbg_ax_hex
     mov ax, word [EngineState.transition_timer]
     call engine_reset_transients
     cmp word [EngineState.transition_timer], 0
@@ -138,7 +145,6 @@ engine_on_state_transition:
     mov ax, engine_state_transition_callbacks
     add bx, ax
     mov bx, word [bx]
-    xchg bx, bx
     jmp bx
 
 engine_state_transition_callbacks:
@@ -158,9 +164,11 @@ engine_state_transition_callbacks:
 engine_state_enter_pregame:
 engine_state_enter_readygo:
 engine_state_enter_are:
+    ret
 engine_state_enter_lcd:
     mov ax, 0xcafe
     call dbg_ax_hex
+    call engine_increment_level_lines
     ret
 
 engine_state_enter_lineare:
@@ -174,6 +182,50 @@ engine_state_enter_pieceactive:
     mov ax, 0xcaff
     call dbg_ax_hex
     call engine_next_piece
+    cmp word [RandomizerState.is_first], 1
+    je .skiplevelincrease
+    call engine_increment_level_piece
+.skiplevelincrease:
+    ret
+
+engine_increment_level_piece:
+    cmp byte [EngineState.scoring.level], 99
+    je .levelstop
+    cmp byte [EngineState.scoring.level100], 9
+    jne .inc
+    cmp byte [EngineState.scoring.level], 98
+    je .levelstop
+.inc:
+    inc byte [EngineState.scoring.level]
+.levelstop:
+    ret
+
+engine_increment_level_lines:
+    push bx
+    xor bx, bx
+.findloop:
+    cmp bx, 4
+    je .endloop
+    cmp byte [EngineState.transient.full_lines + bx], 0xff
+    je .endloop
+    inc bx
+    jmp .findloop
+.endloop:
+
+    xor ah, ah
+    mov al, byte [EngineState.scoring.level]
+    add ax, bx
+    mov byte [EngineState.scoring.level], al
+    cmp ax, 100
+    jb .no_inc100
+    sub byte [EngineState.scoring.level], 100
+    inc byte [EngineState.scoring.level100]
+    cmp byte [EngineState.scoring.level100], 10
+    jb .no_inc100
+    mov word [EngineState.scoring.level100], 0x6309 ; level 999
+
+.no_inc100:
+    pop bx
     ret
 
 engine_handle_rotation:
@@ -351,7 +403,7 @@ engine_update_grounded:
     ;; line cleared here
     mov byte [EngineState.state], PLAYSTATE_LCD
     mov byte [EngineState.next_state], PLAYSTATE_LINEARE
-    xchg bx, bx
+    call engine_on_state_transition
     call engine_get_lcd
     mov word [EngineState.transition_timer], ax
     ; call engine_clear_lines
