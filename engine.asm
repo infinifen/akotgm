@@ -429,6 +429,7 @@ engine_lock_piece:
     push cx
     push dx
 
+    mov al, byte [EngineState.active_piece]
     call active_block_to_block_kind
     mov cx, ax
     call get_active_piece_blockdef
@@ -686,10 +687,8 @@ engine_clear_lines:
     ret
 
 
-
-
 active_block_to_block_kind:
-    mov ax, BLOCKKIND_WHITE
+    inc ax
     ret
 
 get_active_piece_blockdef:

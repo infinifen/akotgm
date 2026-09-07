@@ -1,5 +1,17 @@
 ;;; all drawing code should go in here
 
+
+VGA_COLORS_TABLE:
+    db 0x00                     ; black nothing
+    db 0x28                     ; red I
+    db 0x0b                     ; cyan T
+    db 0x2a                     ; orange L
+    db 0x20                     ; blue J
+    db 0x24                     ; pink S
+    db 0x31                     ; green Z
+    db 0x2c                     ; yellow O
+    db 0x0f                     ; white
+
 ;;; Board minos are 6x6 in size.
 ;;; Only minos that have the EngineState.update set for their index are actually updated, as an optimization of sorts.
 DrawBoard:
@@ -71,12 +83,11 @@ DrawBoard:
 ;;; todo make this
 ;;; param: al, return: ax
 BlockKindToVGAColor:
-    or al, al
-    jz .zero
-    mov ax, 0x30
-    ret
-.zero:
-    mov ax, 0
+    push bx
+    xor ah, ah
+    mov bx, ax
+    mov al, byte [VGA_COLORS_TABLE + bx]
+    pop bx
     ret
 
 ;;; args on stack, ret in di for rep stosb
@@ -168,6 +179,7 @@ draw_active_piece:
     mov al, [EngineState.state]
     and ax, 0x80
     jz .ret
+    mov al, byte [EngineState.active_piece]
     call active_block_to_block_kind
     push ax
     call get_active_piece_blockdef
