@@ -216,4 +216,21 @@ draw_frame_preupdate:
 draw_frame:
     call DrawBoard
     call draw_active_piece
+    xchg bx, bx
+    call prepare_drawui
+    mov si, VGAGFX.zero
+    mov di, 0x0
+    call draw_tile
+    mov si, VGAGFX.one
+    mov di, 0x8
+    call draw_tile
+    mov si, VGAGFX.two
+    mov di, 0x10
+    call draw_tile
+    mov si, VGAGFX.three
+    mov di, 0x18
+    call draw_tile
+    call exit_drawui
     ret
+
+%include 'drawui.asm'

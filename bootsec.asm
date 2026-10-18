@@ -23,6 +23,17 @@ realstart:
     jc .loaderror
     mov ax, 3                   ; reset to basic text mode
     int 10h
+    ;; load gfx
+    mov ax, 0x2000
+    mov es, ax
+    mov ah, 0x02
+    mov al, 1                   ; 1 sector for now
+    xor bx, bx
+    mov ch, 0
+    mov dh, 0
+    mov cl, 16                  ; whatever go my sector 16
+    int 13h
+    jc .loaderror
     jmp 0x1000:0x0
 
 

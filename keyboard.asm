@@ -12,6 +12,10 @@ keyboard_irq_onkeyevent equ 0xf003
 keyboard_irq_handler:
     push ax
     push bx
+    push ds
+    ;; despite using cs: everywhere we want to save ds and force it to 0x1000 here because we will be calling into the "main game code"
+    mov ax, 0x1000
+    mov ds, ax
     mov byte [cs:keyboard_irq_keycode], 0
     xor ah, ah
     in al, 0x60
@@ -52,6 +56,7 @@ keyboard_irq_handler:
 .end:
     mov al, 0x20
     out 0x20, al
+    pop ds
     pop bx
     pop ax
     iret
